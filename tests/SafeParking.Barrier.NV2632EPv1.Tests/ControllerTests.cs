@@ -20,6 +20,8 @@ public class ControllerTests
     [InlineData(1, "ets Jun  8 2016 00:22:57\nrst:0x1 (POWERON_RESET)\nOK1\n", true)]   // chữ khởi động rồi mới tới OK
     public void Ack_scanner(int n, string text, bool expected) => Assert.Equal(expected, Scan(n, text));
 
+    [Fact] public void Describe_raw_bytes() { Assert.Equal("0 byte", NV2632EPv1Controller.Describe(new byte[0])); Assert.Equal("4 byte \"OK1\\x0A\"", NV2632EPv1Controller.Describe(new byte[] { 0x4F, 0x4B, 0x31, 0x0A })); }
+
     private static NV2632EPv1Controller Make(int baud = 0) => new(new BarrierControllerConfig { Id = "c", PortName = "COM_TEST", BaudRate = baud });
     [Fact] public void Default_baud_115200_and_capabilities_open_only() { var c = Make(); Assert.Equal(115200, c.Config.BaudRate); Assert.Equal(BarrierCapabilities.Open, c.GetCapabilities("1")); Assert.Equal(9600, Make(9600).Config.BaudRate); }
     [Theory] [InlineData("0")] [InlineData("3")] [InlineData("a")] [InlineData("")] public void Bad_channel_rejected(string ch) => Assert.Throws<ArgumentException>(() => Make().GetCapabilities(ch));

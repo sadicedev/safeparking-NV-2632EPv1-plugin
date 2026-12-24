@@ -76,6 +76,7 @@ public sealed class NV2632EPv1Controller : IBarrierController
             ObjectDisposedException.ThrowIf(_disposed, this);
             try
             {
+                string seen = "";
                 bool acked = await Task.Run(() =>
                 {
                     OpenPort();   // cổng bị rút/đóng thì mở lại một lần trước khi gửi
@@ -83,11 +84,11 @@ public sealed class NV2632EPv1Controller : IBarrierController
                     _port!.DiscardInBuffer();   // bỏ dữ liệu cũ (ví dụ chữ khởi động của bo)
                     _port.DiscardOutBuffer();
                     _port.Write(frame, 0, frame.Length);
-                    return WaitAck(_port, n, _timeoutMs);
+                    return WaitAck(_port, n, _timeoutMs, out seen);
                 }, cancellationToken).ConfigureAwait(false);
                 return acked
                     ? new BarrierCommandResult { Status = BarrierCommandStatus.Acknowledged, Message = $"Bo {_portName} đã nhận lệnh mở barrier {n}." }
-                    : new BarrierCommandResult { Status = BarrierCommandStatus.Unknown, ErrorCode = "NO_ACK", Message = $"Đã gửi lệnh mở barrier {n} tới {_portName} nhưng bo không trả lời OK{n} trong {_timeoutMs} ms." };
+                    : new BarrierCommandResult { Status = BarrierCommandStatus.Unknown, ErrorCode = "NO_ACK", Message = $"Đã gửi lệnh mở barrier {n} tới {_portName} nhưng bo không trả lời OK{n} trong {_timeoutMs} ms. Nhận được: {seen}" };
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or TimeoutException)
             {
@@ -120,19 +121,31 @@ public sealed class NV2632EPv1Controller : IBarrierController
         }
     }
 
-    private static bool WaitAck(SerialPort port, int number, int timeoutMs)
+    /// <summary>Mô tả ngắn dữ liệu thô đã nhận (để chẩn đoán khi không có OK): số byte và tối đa 40 ký tự đầu, ký tự không in được hiện dạng \xNN.</summary>
+    internal static string Describe(IReadOnlyList<byte> data)
     {
+        if (data.Count == 0) return "0 byte";
+        var sb = new StringBuilder();
+        for (int i = 0; i < data.Count && i < 40; i++) { byte b = data[i]; if (b >= 0x20 && b < 0x7F) sb.Append((char)b); else sb.Append($"\\x{b:X2}"); }
+        return $"{data.Count} byte \"{sb}\"{(data.Count > 40 ? "…" : "")}";
+    }
+
+    private static bool WaitAck(SerialPort port, int number, int timeoutMs, out string seen)
+    {
+        var raw = new List<byte>();
+        seen = "0 byte";
         var scan = new AckScanner(number);
         long deadline = Environment.TickCount64 + timeoutMs;
         while (true)
         {
             long left = deadline - Environment.TickCount64;
-            if (left <= 0) return false;
+            if (left <= 0) { seen = Describe(raw); return false; }
             port.ReadTimeout = (int)Math.Min(left, int.MaxValue);
             int b;
-            try { b = port.ReadByte(); } catch (TimeoutException) { return false; }
-            if (b < 0) return false;
-            if (scan.Feed((char)b)) return true;
+            try { b = port.ReadByte(); } catch (TimeoutException) { seen = Describe(raw); return false; }
+            if (b < 0) { seen = Describe(raw); return false; }
+            if (raw.Count < 256) raw.Add((byte)b);
+            if (scan.Feed((char)b)) { seen = Describe(raw); return true; }
         }
     }
 
