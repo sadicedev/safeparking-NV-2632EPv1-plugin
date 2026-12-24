@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="SafeParking.Barrier.NV2632EPv1.Tests" />
+    <PackageReference Include="System.IO.Ports" Version="10.0.12" />
+    <!-- Contract do SPL cung cấp lúc chạy (nạp theo tên assembly): KHÔNG chép vào thư mục plugin -->
+    <ProjectReference Include="../SafeParking.Hardware.Contracts/SafeParking.Hardware.Contracts.csproj">
+      <Private>false</Private>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </ProjectReference>
+  </ItemGroup>
+</Project>

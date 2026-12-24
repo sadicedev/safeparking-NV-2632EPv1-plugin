@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SafeParking.Barrier.NV2632EPv1/SafeParking.Barrier.NV2632EPv1.csproj" />
+    <Project Path="src/SafeParking.Hardware.Contracts/SafeParking.Hardware.Contracts.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SafeParking.Barrier.NV2632EPv1.Tests/SafeParking.Barrier.NV2632EPv1.Tests.csproj" />
+  </Folder>
+</Solution>
